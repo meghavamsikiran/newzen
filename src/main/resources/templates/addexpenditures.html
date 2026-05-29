@@ -1,0 +1,109 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Expenditures - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .exp-tabs { display:flex; gap:0.25rem; margin-bottom:1.5rem; }
+        .exp-tab { padding:0.625rem 1.25rem; border-radius:var(--border-radius-md); font-size:0.875rem; font-weight:500; color:var(--text-muted); border:1px solid var(--border-color); background:var(--surface-color); cursor:pointer; transition:all 0.2s; }
+        .exp-tab:hover { border-color:var(--primary-color); color:var(--primary-color); }
+        .exp-tab.active { background:var(--primary-color); color:#fff; border-color:var(--primary-color); }
+        .exp-panel { display:none; }
+        .exp-panel.active { display:block; }
+        .quick-links { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
+        .quick-link { padding:0.5rem 1rem; border-radius:var(--border-radius-md); text-decoration:none; font-size:0.8125rem; font-weight:500; background:var(--tr-hover, #f1f5f9); color:var(--text-main); transition:all 0.2s; }
+        .quick-link:hover { background:var(--border-color); }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='expenditures')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Add Expenditures</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Record employee, seller, and other expenditures.</p>
+        </div>
+    </div>
+    <div class="quick-links">
+        <a href="/expendituresreport" class="quick-link"><i class="fas fa-chart-bar" style="margin-right:0.375rem;"></i>View Report</a>
+        <a href="/editexpenditures" class="quick-link"><i class="fas fa-pen" style="margin-right:0.375rem;"></i>Edit Expenditures</a>
+    </div>
+    <div class="exp-tabs">
+        <div class="exp-tab active" onclick="showTab('emp')">Employee Expenditures</div>
+        <div class="exp-tab" onclick="showTab('seller')">Seller Expenditures</div>
+        <div class="exp-tab" onclick="showTab('other')">Other Expenditures</div>
+    </div>
+
+    <!-- Employee Tab -->
+    <div class="exp-panel active" id="panel-emp">
+        <div class="form-card" style="max-width:600px;">
+            <div class="form-section-title"><i class="fas fa-users" style="margin-right:0.5rem;"></i>Employee Advance</div>
+            <form action="/empexpenditures" method="post">
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label>Employee <span class="req">*</span></label>
+                        <select class="form-input" name="employeeId" required>
+                            <option value="">Select an Employee</option>
+                            <option th:each="employee : ${employees}" th:value="${employee.id}" th:text="${employee.name + ' (ID: ' + employee.id + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Date <span class="req">*</span></label><input type="date" class="form-input" name="date" required></div>
+                    <div class="form-field"><label>Advance Amount <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="advanceAmount" required></div>
+                </div>
+                <button type="submit" class="btn-submit" style="max-width:200px;"><i class="fas fa-save"></i> Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Seller Tab -->
+    <div class="exp-panel" id="panel-seller">
+        <div class="form-card" style="max-width:600px;">
+            <div class="form-section-title"><i class="fas fa-store" style="margin-right:0.5rem;"></i>Seller Expenditure</div>
+            <form action="/sellerexpenditures" method="post">
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label>Seller <span class="req">*</span></label>
+                        <select class="form-input" name="sellerId" required>
+                            <option value="">Select a Seller</option>
+                            <option th:each="seller : ${sellers}" th:value="${seller.id}" th:text="${seller.name + ' (ID: ' + seller.id + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Date <span class="req">*</span></label><input type="date" class="form-input" name="date" required></div>
+                    <div class="form-field"><label>Amount <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="expenditureAmount" required></div>
+                </div>
+                <button type="submit" class="btn-submit" style="max-width:200px;"><i class="fas fa-save"></i> Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Other Tab -->
+    <div class="exp-panel" id="panel-other">
+        <div class="form-card" style="max-width:600px;">
+            <div class="form-section-title"><i class="fas fa-receipt" style="margin-right:0.5rem;"></i>Other Expenditure</div>
+            <form action="/otherexpenditures" method="post">
+                <div class="form-grid">
+                    <div class="form-field full-width"><label>Name <span class="req">*</span></label><input type="text" class="form-input" name="name" required></div>
+                    <div class="form-field"><label>Date <span class="req">*</span></label><input type="date" class="form-input" name="date" required></div>
+                    <div class="form-field"><label>Amount <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="expenditureAmount" required></div>
+                </div>
+                <button type="submit" class="btn-submit" style="max-width:200px;"><i class="fas fa-save"></i> Submit</button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+function showTab(name) {
+    document.querySelectorAll('.exp-panel').forEach(function(p) { p.classList.remove('active'); });
+    document.querySelectorAll('.exp-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

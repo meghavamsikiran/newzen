@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expenditure Analytics</title>
+    <!-- Premium Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Restore Native Stylesheets -->
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --card-bg: var(--surface-color, #FFFFFF);
+            --accent-primary: var(--primary-color, #4F46E5);
+            --accent-success: #10B981;
+            --accent-warning: #F59E0B;
+            --shadow-card: var(--shadow-sm);
+            --hover-shadow: var(--shadow-hover);
+            --font-pjs: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        [data-theme="dark"] .premium-input option {
+            background-color: var(--surface-color);
+            color: var(--text-main);
+        }
+
+        /* 
+         * Strict 100vh constraint 
+         * Overrides the default shell.css .page-body bottom padding to prevent scrolling
+         */
+        .page-body.analytics-page {
+            font-family: var(--font-pjs);
+            padding: 1.5rem 2rem 1.5rem 2rem; /* Reduced bottom padding */
+            box-sizing: border-box; /* Includes padding within height calculation */
+            height: calc(100vh - 60px); /* Exactly the screen minus the native top bar */
+            overflow: hidden; /* Force hide any scrolling */
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem; /* Space between rows */
+        }
+
+        .header-row {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 1rem;
+            flex-shrink: 0; /* Header won't shrink */
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem; font-weight: 800; margin: 0 0 0.2rem 0;
+            letter-spacing: -0.03em; color: var(--text-main);
+            font-family: var(--font-pjs);
+        }
+        .header-title p {
+            margin: 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 500;
+        }
+
+        .filter-bar {
+            display: flex; background: var(--card-bg);
+            padding: 0.4rem; border-radius: 12px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-color);
+            gap: 0.5rem; align-items: stretch;
+            flex-shrink: 0; /* Filter won't shrink */
+        }
+
+        .filter-item {
+            display: flex; flex-direction: column;
+            padding: 0.2rem 0.75rem; border-right: 1px solid var(--border-color);
+            justify-content: center;
+        }
+        .filter-item:nth-last-child(2) { border-right: none; }
+
+        .filter-item label {
+            font-size: 0.6rem; text-transform: uppercase; font-weight: 700;
+            color: var(--text-muted); letter-spacing: 0.05em; margin-bottom: 0.15rem;
+        }
+
+        .premium-input {
+            border: none; background: transparent;
+            font-family: var(--font-pjs);
+            font-size: 0.85rem; font-weight: 600; color: var(--text-main);
+            outline: none; cursor: pointer; padding: 0;
+        }
+
+        .btn-update {
+            background: var(--primary-color); color: white; border: none;
+            border-radius: 8px; padding: 0 1.25rem;
+            font-family: var(--font-pjs); font-weight: 600; font-size: 0.85rem;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 0.4rem;
+        }
+        .btn-update:hover {
+            background: var(--accent-primary); transform: translateY(-1px);
+        }
+
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem; 
+            flex-shrink: 0; /* KPI cards won't shrink */
+        }
+
+        .stat-card {
+            background: var(--card-bg); border-radius: 14px;
+            padding: 1.25rem; box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column; gap: 0.75rem;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px); box-shadow: var(--hover-shadow);
+        }
+
+        .stat-header {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .stat-title {
+            color: var(--text-muted); font-size: 0.8rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.02em;
+        }
+        
+        .icon-box {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 1rem;
+        }
+        .icon-indigo { background: rgba(30, 58, 95, 0.15); color: var(--accent-primary); }
+        .icon-emerald { background: rgba(16, 185, 129, 0.12); color: var(--accent-success); }
+        .icon-amber { background: rgba(245, 158, 11, 0.12); color: var(--accent-warning); }
+
+        .stat-value {
+            font-size: 2rem; font-weight: 800; color: var(--text-main);
+            letter-spacing: -0.02em; line-height: 1;
+        }
+
+        /* 
+         * Chart Container Setup
+         * flex: 1 expands this specific card to exactly fill the remaining un-scrolled screen height
+         */
+        .chart-card {
+            background: var(--card-bg); border-radius: 14px;
+            padding: 1.25rem; box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-color);
+            flex: 1; /* Grab the leftover height */
+            min-height: 0; /* Fundamental for letting Chart.js shrink properly inside flexbox */
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-wrapper {
+            flex: 1; /* Wrapper expands to fill card */
+            position: relative;
+            min-height: 0;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- RESTORED NATIVE TOPBAR (With active module set to analytics) -->
+<div th:replace="~{fragments/topbar :: topbar(activeModule='analytics')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+
+<!-- Custom Page Body with 100vh Flex Setup -->
+<div class="page-body analytics-page">
+    
+    <!-- Row 1: Header & Filters -->
+    <div class="header-row">
+        <div class="header-title">
+            <h1>Financial Insights</h1>
+            <p>Enterprise-grade visualization of operational expenditures.</p>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-item">
+                <label>Start Date</label>
+                <input type="date" id="startDate" class="premium-input">
+            </div>
+            <div class="filter-item">
+                <label>End Date</label>
+                <input type="date" id="endDate" class="premium-input">
+            </div>
+            <div class="filter-item">
+                <label>Chart Type</label>
+                <select id="chartType" class="premium-input">
+                    <option value="bar">Bar Chart</option>
+                    <option value="doughnut">Doughnut Chart</option>
+                    <option value="pie">Pie Chart</option>
+                </select>
+            </div>
+            <button class="btn-update" onclick="fetchAndRenderChart()">
+                <i class="fas fa-sync-alt"></i> Apply
+            </button>
+        </div>
+    </div>
+
+    <!-- Row 2: 3 KPI Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-title">Employee Expenditures</div>
+                <div class="icon-box icon-indigo"><i class="fas fa-users"></i></div>
+            </div>
+            <div class="stat-value" id="valEmp">&#8377;0</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-title">Seller Expenditures</div>
+                <div class="icon-box icon-emerald"><i class="fas fa-store"></i></div>
+            </div>
+            <div class="stat-value" id="valSeller">&#8377;0</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-title">Other Expenditures</div>
+                <div class="icon-box icon-amber"><i class="fas fa-receipt"></i></div>
+            </div>
+            <div class="stat-value" id="valOther">&#8377;0</div>
+        </div>
+    </div>
+
+    <!-- Row 3: Flex-Expanding Chart Area -->
+    <div class="chart-card">
+        <div class="chart-wrapper">
+            <canvas id="expenditureChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentChart = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Set default filter to match the massive 15-month data seed
+        const defaultStart = new Date('2025-01-01');
+        const defaultEnd = new Date('2026-04-04');
+
+        document.getElementById('startDate').valueAsDate = defaultStart;
+        document.getElementById('endDate').valueAsDate = defaultEnd;
+
+        fetchAndRenderChart();
+    });
+
+    document.getElementById('chartType').addEventListener('change', fetchAndRenderChart);
+
+    function animateValue(id, endValue) {
+        const obj = document.getElementById(id);
+        obj.style.opacity = 0;
+        setTimeout(() => {
+            obj.innerText = '\u20B9' + endValue.toLocaleString('en-IN');
+            obj.style.transition = 'opacity 0.3s ease';
+            obj.style.opacity = 1;
+        }, 50);
+    }
+
+    function fetchAndRenderChart() {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const chartType = document.getElementById('chartType').value;
+        
+        fetch(`/api/analytics/expenditures?startDate=${startDate}&endDate=${endDate}`)
+            .then(response => response.json())
+            .then(data => {
+                const labels = Object.keys(data);
+                const values = Object.values(data);
+
+                animateValue('valEmp', data["Employee Expenditures"] || 0);
+                animateValue('valSeller', data["Seller Expenditures"] || 0);
+                animateValue('valOther', data["Other Expenditures"] || 0);
+
+                renderChart(labels, values, chartType);
+            })
+            .catch(error => console.error('Error fetching data:', error));
+    }
+
+    function renderChart(labels, data, type) {
+        const ctx = document.getElementById('expenditureChart').getContext('2d');
+        if (currentChart) currentChart.destroy();
+
+        const colors = ['#4F46E5', '#10B981', '#F59E0B'];
+        const hoverColors = ['#4338CA', '#059669', '#D97706'];
+
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.color = '#64748B';
+
+        const isBar = type === 'bar';
+        
+        currentChart = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Expenditure',
+                    data: data,
+                    backgroundColor: colors,
+                    hoverBackgroundColor: hoverColors,
+                    borderWidth: 0,
+                    borderRadius: isBar ? 6 : 0,
+                    barPercentage: 0.6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false, /* This allows the chart to stretch to the flex box limits perfectly */
+                layout: { padding: { top: 10 } },
+                animation: { duration: 800, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: {
+                        position: isBar ? 'none' : 'right',
+                        labels: {
+                            padding: 20,
+                            font: { size: 13, weight: '600' },
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1E293B',
+                        titleColor: '#F8FAFC',
+                        bodyColor: '#F8FAFC',
+                        titleFont: { size: 12, weight: '600' },
+                        bodyFont: { size: 14, weight: '700' },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                if (context.parsed.y !== null && isBar) {
+                                    label += '\u20B9' + context.parsed.y.toLocaleString('en-IN');
+                                } else if (context.parsed !== null) {
+                                    label += '\u20B9' + context.parsed.toLocaleString('en-IN');
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: isBar ? {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(100, 116, 139, 0.2)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            padding: 8,
+                            callback: function(value) { return '\u20B9' + value.toLocaleString('en-IN'); },
+                            font: { size: 11, weight: '500' }
+                        }
+                    },
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { padding: 8, font: { size: 12, weight: '600' } }
+                    }
+                } : {
+                    x: { display: false },
+                    y: { display: false }
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>

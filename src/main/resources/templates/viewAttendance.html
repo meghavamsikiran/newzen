@@ -1,0 +1,155 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .tab-nav { display:flex; gap:0.25rem; margin-bottom:1.5rem; }
+        .tab-link { padding:0.625rem 1.25rem; border-radius:var(--border-radius-md); text-decoration:none; font-size:0.875rem; font-weight:500; color:var(--text-muted); border:1px solid var(--border-color); background:var(--surface-color); transition:all 0.2s; }
+        .tab-link:hover { border-color:var(--primary-color); color:var(--primary-color); }
+        .tab-link.active { background:var(--primary-color); color:#fff; border-color:var(--primary-color); }
+        
+        .filter-bar { display:flex; align-items:flex-end; gap:1rem; padding:1.25rem; background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--border-radius-lg); margin-bottom:1.25rem; flex-wrap:wrap; }
+        
+        .nested-table { width:100%; border-collapse:collapse; }
+        .nested-table th { background:var(--th-bg, #f8fafc); padding:0.625rem 0.75rem; font-size:0.6875rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:600; color:var(--text-muted); border-bottom:1px solid var(--border-color); }
+        .nested-table td { padding:0.625rem 0.75rem; font-size:0.8125rem; border-bottom:1px solid var(--border-color); }
+        .nested-table tr:last-child td { border-bottom: none; }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='attendance')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Attendance Report</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">View and filter attendance records for all staff.</p>
+        </div>
+        <a th:href="@{/download-attendance-report(date=${currentDate}, month=${currentMonth}, year=${currentYear}, sortBy=${sortBy})}" class="btn-modern btn-primary-modern" style="gap:0.5rem; text-decoration:none;">
+            <i class="fas fa-file-csv"></i> Export CSV
+        </a>
+    </div>
+
+    <div class="tab-nav">
+        <a href="/markattendance" class="tab-link">Mark Attendance</a>
+        <a href="/viewattendance" class="tab-link active">View Attendance</a>
+        <a href="/updateAttendance" class="tab-link">Update Attendance</a>
+    </div>
+
+    <div class="toolbar">
+        <div style="display:flex; gap:0.75rem;">
+            <button onclick="document.getElementById('filterBar').style.display = document.getElementById('filterBar').style.display === 'none' ? 'flex' : 'none'" class="col-filter-btn" style="background:var(--tr-hover, #f1f5f9); border:none;">
+                <i class="fas fa-filter"></i> Filters
+            </button>
+        </div>
+        <div style="position:relative;">
+            <button class="col-filter-btn" onclick="toggleColumnDropdown(event)">
+                <i class="fas fa-columns"></i> Columns <i class="fas fa-chevron-down" style="font-size:0.625rem; margin-left:0.25rem;"></i>
+            </button>
+            <div class="col-dropdown" id="colDropdown">
+                <div style="font-weight:600; font-size:0.75rem; color:var(--text-muted); padding:0.25rem 0.5rem; margin-bottom:0.25rem; text-transform:uppercase; letter-spacing:0.05em;">Details Visibility</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar (Hidden by default) -->
+    <div class="filter-bar" id="filterBar" style="display:none; margin-top:0;">
+        <form th:action="@{/viewattendance}" method="get" style="display:flex; align-items:flex-end; gap:1rem; flex-wrap:wrap; width:100%;">
+            <div class="form-field"><label>Sort by</label>
+                <select class="form-input" id="sortBy" name="sortBy" style="min-width:150px;">
+                    <option value="date" th:selected="${sortBy == 'date'}">Daily View</option>
+                    <option value="monthYear" th:selected="${sortBy == 'monthYear'}">Monthly Overview</option>
+                </select>
+            </div>
+            <div class="form-field" id="dateField" th:style="${sortBy == 'date' ? '' : 'display:none;'}"><label>Date</label>
+                <input type="date" class="form-input" name="date" th:value="${currentDate}">
+            </div>
+            <div class="form-field" id="yearField" th:style="${sortBy == 'monthYear' ? '' : 'display:none;'}"><label>Year</label>
+                <input type="number" class="form-input" name="year" min="2000" max="2100" th:value="${currentYear}" style="width:100px;">
+            </div>
+            <div class="form-field" id="monthField" th:style="${sortBy == 'monthYear' ? '' : 'display:none;'}"><label>Month</label>
+                <select class="form-input" name="month">
+                    <option value="">All Months</option>
+                    <option th:each="i : ${#numbers.sequence(1, 12)}" th:value="${i}" th:text="${#dates.monthNameShort(#dates.create(currentYear, i, 1))}" th:selected="${i == currentMonth}"></option>
+                </select>
+            </div>
+            <button type="submit" class="btn-modern btn-primary-modern" style="height:38px; border-radius:var(--border-radius-md);"><i class="fas fa-search" style="margin-right:0.375rem;"></i>Update View</button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead><tr><th style="width:160px;">Report Date</th><th>Attendance Details</th><th style="text-align:center;">Actions</th></tr></thead>
+            <tbody>
+                <tr th:each="attendance : ${attendances}" class="data-row">
+                    <td style="font-weight:700; vertical-align:top; color:var(--text-main); font-size:0.875rem;" th:text="${attendance.date}"></td>
+                    <td style="padding:0;">
+                        <table class="nested-table" id="detailsTable">
+                            <thead><tr>
+                                <th data-col="empid">Emp ID</th>
+                                <th data-col="name">Name</th>
+                                <th data-col="status">Status</th>
+                                <th data-col="intime">In Time</th>
+                                <th data-col="outtime">Out Time</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr th:each="detail : ${attendance.attendanceDetails}">
+                                    <td data-col="empid" th:text="${detail.employeeId}"></td>
+                                    <td data-col="name" style="font-weight:600;" th:text="${employeeService.getEmpById(detail.employeeId).name}"></td>
+                                    <td data-col="status">
+                                        <span class="badge" th:classappend="${attendance.statuses.get(detail.employeeId) == 'Present' ? 'badge-success' : 'badge-danger'}" th:text="${attendance.statuses.get(detail.employeeId)}"></span>
+                                    </td>
+                                    <td data-col="intime" th:text="${detail.intime}"></td>
+                                    <td data-col="outtime" th:text="${detail.outtime}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                    <td style="text-align:center; vertical-align:top;">
+                        <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this entire attendance report?\')) { document.getElementById(\'del-att-' + ${attendance.id} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                        <form th:id="'del-att-' + ${attendance.id}" th:action="@{/deleteattendance/{id}(id=${attendance.id})}" method="post" style="display: none;"></form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div th:if="${#lists.isEmpty(attendances)}" class="form-card" style="text-align:center; padding:3rem; border:none; box-shadow:none;">
+            <i class="fas fa-calendar-times" style="font-size:3rem; opacity:0.1; display:block; margin-bottom:1rem;"></i>
+            <p>No attendance records found for the selected criteria.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('sortBy').addEventListener('change', function() {
+    var isDate = this.value === 'date';
+    document.getElementById('dateField').style.display = isDate ? 'block' : 'none';
+    document.getElementById('monthField').style.display = isDate ? 'none' : 'block';
+    document.getElementById('yearField').style.display = isDate ? 'none' : 'block';
+});
+function initColumnFilter() {
+    var dropdown = document.getElementById('colDropdown');
+    document.querySelectorAll('#detailsTable th[data-col]').forEach(th => {
+        var col = th.getAttribute('data-col');
+        var lbl = document.createElement('label');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.checked = true;
+        cb.onchange = function() {
+            document.querySelectorAll('[data-col="'+col+'"]').forEach(el => el.style.display = this.checked ? '' : 'none');
+        };
+        lbl.append(cb, ' ' + th.innerText);
+        dropdown.appendChild(lbl);
+    });
+}
+function toggleColumnDropdown(e) { e.stopPropagation(); document.getElementById('colDropdown').classList.toggle('open'); }
+document.addEventListener('click', function() { document.getElementById('colDropdown').classList.remove('open'); });
+document.getElementById('colDropdown').addEventListener('click', function(e) { e.stopPropagation(); });
+initColumnFilter();
+</script>
+</body>
+</html>

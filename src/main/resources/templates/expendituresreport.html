@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expenditures Report - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .exp-tabs { display:flex; gap:0.25rem; margin-bottom:1.5rem; }
+        .exp-tab { padding:0.625rem 1.25rem; border-radius:var(--border-radius-md); font-size:0.875rem; font-weight:500; color:var(--text-muted); border:1px solid var(--border-color); background:var(--surface-color); cursor:pointer; transition:all 0.2s; }
+        .exp-tab:hover { border-color:var(--primary-color); color:var(--primary-color); }
+        .exp-tab.active { background:var(--primary-color); color:#fff; border-color:var(--primary-color); }
+        .exp-panel { display:none; }
+        .exp-panel.active { display:block; }
+        .quick-links { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
+        .quick-link { padding:0.5rem 1rem; border-radius:var(--border-radius-md); text-decoration:none; font-size:0.8125rem; font-weight:500; background:var(--tr-hover, #f1f5f9); color:var(--text-main); transition:all 0.2s; }
+        .quick-link:hover { background:var(--border-color); }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='expenditures')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Expenditures Report</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Analyze employee, seller, and other expenditures.</p>
+        </div>
+        <a th:href="@{/download-expenditures-report}" class="btn-modern btn-primary-modern" style="gap:0.5rem; text-decoration:none;"><i class="fas fa-download"></i> Download CSV</a>
+    </div>
+    
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    
+    <div class="quick-links">
+        <a href="/addexpenditures" class="quick-link"><i class="fas fa-plus" style="margin-right:0.375rem;"></i>Add Expenditure</a>
+        <a href="/editexpenditures" class="quick-link"><i class="fas fa-pen" style="margin-right:0.375rem;"></i>Edit Expenditures</a>
+    </div>
+    <div class="exp-tabs">
+        <div class="exp-tab active" onclick="showTab('emp')">Employee Expenditures</div>
+        <div class="exp-tab" onclick="showTab('seller')">Seller Expenditures</div>
+        <div class="exp-tab" onclick="showTab('other')">Other Expenditures</div>
+    </div>
+
+    <div class="exp-panel active" id="panel-emp">
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th>Employee ID</th><th>Employee Name</th><th>Date</th><th>Advance Amount</th><th style="text-align:center;">Actions</th></tr></thead>
+                <tbody>
+                    <tr th:each="expenditure : ${empExpenditures}">
+                        <td style="font-weight:600;" th:text="${expenditure.employee.id}"></td>
+                        <td style="font-weight:600;" th:text="${expenditure.employee.name}"></td>
+                        <td th:text="${expenditure.expenditureDate}"></td>
+                        <td style="font-weight:600; color:#059669;">&#8377;<span th:text="${expenditure.advanceAmount}"></span></td>
+                        <td style="text-align:center;">
+                            <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this expenditure record?\')) { document.getElementById(\'del-emp-exp-' + ${expenditure.id} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                            <form th:id="'del-emp-exp-' + ${expenditure.id}" th:action="@{/deleteEmpExpenditure/{id}(id=${expenditure.id})}" method="post" style="display: none;"></form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="exp-panel" id="panel-seller">
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th>Seller ID</th><th>Seller Name</th><th>Date</th><th>Amount</th><th style="text-align:center;">Actions</th></tr></thead>
+                <tbody>
+                    <tr th:each="expenditure : ${sellerExpenditures}">
+                        <td style="font-weight:600;" th:text="${expenditure.seller.id}"></td>
+                        <td style="font-weight:600;" th:text="${expenditure.seller.name}"></td>
+                        <td th:text="${expenditure.date}"></td>
+                        <td style="font-weight:600; color:#059669;">&#8377;<span th:text="${expenditure.expenditureAmount}"></span></td>
+                        <td style="text-align:center;">
+                            <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this expenditure record?\')) { document.getElementById(\'del-seller-exp-' + ${expenditure.id} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                            <form th:id="'del-seller-exp-' + ${expenditure.id}" th:action="@{/deleteSellerExpenditure/{id}(id=${expenditure.id})}" method="post" style="display: none;"></form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="exp-panel" id="panel-other">
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th><th>Date</th><th>Amount</th><th style="text-align:center;">Actions</th></tr></thead>
+                <tbody>
+                    <tr th:each="expenditure : ${otherExpenditures}">
+                        <td style="font-weight:600;" th:text="${expenditure.uid}"></td>
+                        <td style="font-weight:600;" th:text="${expenditure.name}"></td>
+                        <td th:text="${expenditure.date}"></td>
+                        <td style="font-weight:600; color:#059669;">&#8377;<span th:text="${expenditure.expenditureAmount}"></span></td>
+                        <td style="text-align:center;">
+                            <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this expenditure record?\')) { document.getElementById(\'del-oth-exp-' + ${expenditure.uid} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                            <form th:id="'del-oth-exp-' + ${expenditure.uid}" th:action="@{/deleteOtherExpenditure/{id}(id=${expenditure.uid})}" method="post" style="display: none;"></form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+function showTab(name) {
+    document.querySelectorAll('.exp-panel').forEach(function(p) { p.classList.remove('active'); });
+    document.querySelectorAll('.exp-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .card-icon {
+            font-size: 2rem; width: 60px; height: 60px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: var(--border-radius-md); margin-bottom: 1rem;
+        }
+        .icon-employee { background: rgba(30, 58, 95, 0.15); color: var(--primary-color); }
+        .icon-seller { background: rgba(22, 163, 74, 0.12); color: #22c55e; }
+        .icon-attendance { background: rgba(217, 119, 6, 0.12); color: #f59e0b; }
+        .icon-salary { background: rgba(239, 68, 68, 0.12); color: #f87171; }
+        .icon-billing { background: rgba(107, 114, 128, 0.12); color: #9ca3af; }
+        .icon-expenditure { background: rgba(147, 51, 234, 0.12); color: #a855f7; }
+        a.card-link { text-decoration: none; color: inherit; display: block; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/topbar :: topbar(activeModule='dashboard')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.5rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700; letter-spacing:-0.025em;">Overview Dashboard</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Access your core business modules and monitor key metrics.</p>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <a href="/employees" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-employee"><i class="fas fa-users"></i></div>
+                <h3 class="modern-card-title">Employee Directory</h3>
+                <p class="modern-card-desc">Manage staff members, roles, and administrative data.</p>
+            </div>
+        </a>
+        <a href="/sellers" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-seller"><i class="fas fa-store"></i></div>
+                <h3 class="modern-card-title">Vendor Management</h3>
+                <p class="modern-card-desc">Oversee suppliers, contacts, and vendor performance.</p>
+            </div>
+        </a>
+        <a href="/markattendance" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-attendance"><i class="fas fa-clock"></i></div>
+                <h3 class="modern-card-title">Attendance Tracking</h3>
+                <p class="modern-card-desc">Review daily logs, check-ins, and absenteeism.</p>
+            </div>
+        </a>
+        <a href="/balance" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-salary"><i class="fas fa-money-check-alt"></i></div>
+                <h3 class="modern-card-title">Payroll Insights</h3>
+                <p class="modern-card-desc">Distribute salaries and track monthly financial compensation.</p>
+            </div>
+        </a>
+        <a href="/bills" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-billing"><i class="fas fa-file-invoice-dollar"></i></div>
+                <h3 class="modern-card-title">Invoicing Central</h3>
+                <p class="modern-card-desc">Create, send, and monitor critical business invoices.</p>
+            </div>
+        </a>
+        <a href="/addexpenditures" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-expenditure"><i class="fas fa-file-invoice"></i></div>
+                <h3 class="modern-card-title">Corporate Expenditures</h3>
+                <p class="modern-card-desc">Log and manage company-wide operational costs.</p>
+            </div>
+        </a>
+        <a href="/analytics" class="card-link">
+            <div class="modern-card"><div class="card-icon icon-expenditure" style="background:rgba(14, 165, 233, 0.12); color:#38bdf8;"><i class="fas fa-chart-pie"></i></div>
+                <h3 class="modern-card-title">View Analytics</h3>
+                <p class="modern-card-desc">Graphical screen for viewing expenditures in pie and bar charts.</p>
+            </div>
+        </a>
+    </div>
+</div>
+
+</body>
+</html>

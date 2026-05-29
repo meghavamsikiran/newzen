@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Invoice - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .form-header-icon { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
+        .btn-submit { background: var(--secondary-color, #10b981); }
+        .btn-submit:hover { background: var(--primary-hover); }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='bills')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div class="form-container">
+        <a href="/bills" class="back-link"><i class="fas fa-arrow-left"></i> Back to Invoices</a>
+        <div class="form-header">
+            <div class="form-header-icon"><i class="fas fa-plus"></i></div>
+            <div><h1>Create New Invoice</h1><p>Fill in the details to register a new business invoice.</p></div>
+        </div>
+        <form th:action="@{/billregister}" method="post" enctype="multipart/form-data" th:object="${bill}">
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-info-circle" style="margin-right:0.5rem;"></i>Basic Information</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Date <span class="req">*</span></label><input type="date" class="form-input" name="date" required></div>
+                    <div class="form-field"><label>Seller <span class="req">*</span></label><select class="form-input" name="name"><option th:each="seller : ${sellers}" th:value="${seller.name}" th:text="${seller.name}"></option></select></div>
+                    <div class="form-field"><label>Place <span class="req">*</span></label><input type="text" class="form-input" name="place" required></div>
+                    <div class="form-field"><label>Vehicle Number <span class="req">*</span></label><input type="text" class="form-input" name="vehicleNumber" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-weight-hanging" style="margin-right:0.5rem;"></i>Weight Details</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Full Vehicle Weight <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="fullVehicleWeight" id="fullWeight" oninput="calcWeights()" required></div>
+                    <div class="form-field"><label>Empty Vehicle Weight <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="emptyVehicleWeight" id="emptyWeight" oninput="calcWeights()" required></div>
+                    <div class="form-field"><label>Weight <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="weight" id="netWeight" required readonly style="background:#f1f5f9; cursor:not-allowed;"></div>
+                    <div class="form-field"><label>Quantity <span class="req">*</span></label><input type="number" class="form-input" name="bags" required></div>
+                    <div class="form-field"><label>Reduction Weight <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="reductionWeight" id="reductionWeight" oninput="calcWeights()" required></div>
+                    <div class="form-field"><label>Final Weight <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="finalWeight" id="finalWeight" required readonly style="background:#f1f5f9; cursor:not-allowed;"></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-credit-card" style="margin-right:0.5rem;"></i>Payment Details</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Rate <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="rate" id="rate" oninput="calcWeights()" required></div>
+                    <div class="form-field"><label>Total <span class="req">*</span></label><input type="number" step="0.01" class="form-input" name="total" id="total" required readonly style="background:#f1f5f9; cursor:not-allowed;"></div>
+                    <div class="form-field"><label>Mode of Payment <span class="req">*</span></label><select class="form-input" name="modeofpayment"><option value="">Select Payment Mode</option><option value="Online">Online</option><option value="Cash">Cash</option><option value="Cheque">Cheque</option><option value="Bank Transfer">Bank Transfer</option></select></div>
+                    <div class="form-field"><label>Date of Payment <span class="req">*</span></label><input type="date" class="form-input" name="dateOfPayment" required></div>
+                    <div class="form-field full-width"><label>Invoice Number <span class="req">*</span></label><input type="text" class="form-input" name="invoiceNumber" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-cloud-upload-alt" style="margin-right:0.5rem;"></i>Document Upload</div>
+                <input type="hidden" th:field="*{photos}">
+                <div class="upload-zone">
+                    <i class="fas fa-cloud-upload-alt" style="display:block;"></i>
+                    <p><strong>Click to upload</strong> a bill document</p>
+                    <p style="font-size:0.75rem; color:#94a3b8; margin-top:0.25rem;">PNG, JPG, PDF up to 10MB</p>
+                    <input type="file" name="image" accept="image/*,.pdf" onchange="showFileName(this)">
+                </div>
+                <div id="selectedFile" style="display:none; margin-top:0.5rem;" class="current-file"><i class="fas fa-check-circle" style="color:#059669;"></i><span id="selectedFileName"></span></div>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Create Invoice</button>
+        </form>
+    </div>
+</div>
+<script>
+function showFileName(input) {
+    if (input.files && input.files[0]) {
+        document.getElementById('selectedFile').style.display = 'flex';
+        document.getElementById('selectedFileName').textContent = 'Selected: ' + input.files[0].name;
+    }
+}
+function calcWeights() {
+    let full = parseFloat(document.getElementById('fullWeight').value) || 0;
+    let empty = parseFloat(document.getElementById('emptyWeight').value) || 0;
+    let net = full - empty;
+    document.getElementById('netWeight').value = net > 0 ? net.toFixed(2) : 0;
+    
+    let reduction = parseFloat(document.getElementById('reductionWeight').value) || 0;
+    let finalW = net - reduction;
+    document.getElementById('finalWeight').value = finalW > 0 ? finalW.toFixed(2) : 0;
+    
+    let rate = parseFloat(document.getElementById('rate').value) || 0;
+    let total = finalW * rate;
+    document.getElementById('total').value = total > 0 ? total.toFixed(2) : 0;
+}
+</script>
+</body>
+</html>

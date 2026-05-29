@@ -1,0 +1,94 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Attendance - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .tab-nav { display:flex; gap:0.25rem; margin-bottom:1.5rem; }
+        .tab-link { padding:0.625rem 1.25rem; border-radius:var(--border-radius-md); text-decoration:none; font-size:0.875rem; font-weight:500; color:var(--text-muted); border:1px solid var(--border-color); background:var(--surface-color); transition:all 0.2s; }
+        .tab-link:hover { border-color:var(--primary-color); color:var(--primary-color); }
+        .tab-link.active { background:var(--primary-color); color:#fff; border-color:var(--primary-color); }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='attendance')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Update Attendance</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Modify attendance records for a specific date.</p>
+        </div>
+    </div>
+    <div class="tab-nav">
+        <a href="/markattendance" class="tab-link">Mark Attendance</a>
+        <a href="/viewattendance" class="tab-link">View Attendance</a>
+        <a href="/updateAttendance" class="tab-link active">Update Attendance</a>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post" action="/updateAttendance">
+            <div style="display:flex; align-items:flex-end; gap:1rem; margin-bottom:1.25rem;">
+                <div class="form-field" style="max-width:250px;">
+                    <label>Date <span class="req">*</span></label>
+                    <input class="form-input" type="date" id="date" name="date" required>
+                </div>
+                <button type="button" class="btn-modern btn-primary-modern" id="fetchAttendance" style="height:40px;">
+                    <i class="fas fa-search" style="margin-right:0.375rem;"></i>Fetch
+                </button>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead><tr>
+                        <th style="width:40px;"><input type="checkbox" id="selectAll" style="accent-color:var(--primary-color); width:16px; height:16px;"></th>
+                        <th>ID</th><th>Name</th><th>Status</th><th>In Time</th><th>Out Time</th>
+                    </tr></thead>
+                    <tbody id="attendanceBody"></tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn-submit" style="max-width:300px; margin-top:1.25rem;">
+                <i class="fas fa-save"></i> Update Attendance
+            </button>
+        </form>
+    </div>
+</div>
+<script>
+document.querySelector('#selectAll').addEventListener('change', function() {
+    document.querySelectorAll('input[type="checkbox"]').forEach(function(cb) { cb.checked = this.checked; }.bind(this));
+});
+document.querySelector('#fetchAttendance').addEventListener('click', function() {
+    var date = document.querySelector('#date').value;
+    if (!date) { alert('Please select a date.'); return; }
+    fetch('/getAttendance?date=' + date)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var body = document.querySelector('#attendanceBody');
+            body.innerHTML = '';
+            data.forEach(function(item) {
+                var row = document.createElement('tr');
+                row.innerHTML = '<td><input type="checkbox" name="employeeIds[]" value="' + item.employeeId + '" style="accent-color:var(--primary-color); width:16px; height:16px;"></td>'
+                    + '<td style="font-weight:600;">' + item.employeeId + '</td>'
+                    + '<td style="font-weight:600;">' + item.employeeName + '</td>'
+                    + '<td><select class="form-input status-select" name="status[' + item.employeeId + ']" style="padding:0.4rem 0.6rem;"><option value="Present"' + (item.status === 'Present' ? ' selected' : '') + '>Present</option><option value="Absent"' + (item.status === 'Absent' ? ' selected' : '') + '>Absent</option></select></td>'
+                    + '<td><input class="form-input intime-input" type="time" name="intime[' + item.employeeId + ']" value="' + item.intime + '"' + (item.status === 'Absent' ? ' disabled' : '') + ' style="padding:0.4rem 0.6rem;"></td>'
+                    + '<td><input class="form-input outtime-input" type="time" name="outtime[' + item.employeeId + ']" value="' + item.outtime + '"' + (item.status === 'Absent' ? ' disabled' : '') + ' style="padding:0.4rem 0.6rem;"></td>';
+                body.appendChild(row);
+            });
+            document.querySelectorAll('.status-select').forEach(function(sel) {
+                sel.addEventListener('change', function() {
+                    var row = sel.closest('tr');
+                    var disabled = sel.value === 'Absent';
+                    row.querySelector('.intime-input').disabled = disabled;
+                    row.querySelector('.outtime-input').disabled = disabled;
+                    if (disabled) { row.querySelector('.intime-input').value = '00:00'; row.querySelector('.outtime-input').value = '00:00'; }
+                });
+            });
+        }).catch(function(e) { console.error('Error:', e); });
+});
+</script>
+</body>
+</html>

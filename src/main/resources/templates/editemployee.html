@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Employee - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='employees')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div class="form-container">
+        <a href="/employees" class="back-link"><i class="fas fa-arrow-left"></i> Back to Employees</a>
+        <div class="form-header">
+            <div class="form-header-icon" style="background:rgba(30, 58, 95, 0.15); color:var(--primary-color);"><i class="fas fa-user-edit"></i></div>
+            <div><h1>Edit Employee</h1><p>Update employee information.</p></div>
+        </div>
+        <form th:action="@{/updateemployee}" method="post" th:object="${emp}">
+            <input type="hidden" th:field="*{id}">
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-user" style="margin-right:0.5rem;"></i>Personal Information</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Name <span class="req">*</span></label><input type="text" class="form-input" th:field="*{name}" required></div>
+                    <div class="form-field"><label>Phone <span class="req">*</span></label><input type="text" class="form-input" th:field="*{phoneno}" required></div>
+                    <div class="form-field full-width"><label>Address <span class="req">*</span></label><input type="text" class="form-input" th:field="*{address}" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-briefcase" style="margin-right:0.5rem;"></i>Work Details</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Slab <span class="req">*</span></label>
+                        <select class="form-input" name="slab" required>
+                            <option value="0">Select Slab</option>
+                            <option value="8" th:selected="${emp.slab == 8}">8 Hours</option>
+                            <option value="12" th:selected="${emp.slab == 12}">12 Hours</option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Salary <span class="req">*</span></label><input type="text" class="form-input" th:field="*{salary}" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-id-card" style="margin-right:0.5rem;"></i>Government ID</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>ID Type</label>
+                        <select class="form-input" id="govtidtype" name="govtidtype" onchange="showTextField()">
+                            <option value="">Select ID Type</option>
+                            <option th:selected="${emp.govtidtype == 'Aadhar'}" value="Aadhar">Aadhar</option>
+                            <option th:selected="${emp.govtidtype == 'PAN'}" value="PAN">PAN Card</option>
+                            <option th:selected="${emp.govtidtype == 'Passport'}" value="Passport">Passport</option>
+                            <option th:selected="${emp.govtidtype == 'DrivingLicense'}" value="DrivingLicense">Driving License</option>
+                            <option th:selected="${emp.govtidtype == 'VoterCard'}" value="VoterCard">Voter Card</option>
+                        </select>
+                    </div>
+                    <div class="form-field" id="govtidField"><label id="govtidLabel">ID Number</label>
+                        <input type="text" class="form-input" name="govtidno" th:value="${emp.govtidno}">
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Update Employee</button>
+        </form>
+    </div>
+</div>
+<script>
+function showTextField() {
+    var sel = document.getElementById("govtidtype").value;
+    document.getElementById("govtidField").style.display = sel === "" ? "none" : "block";
+    if (sel !== "") document.getElementById("govtidLabel").innerText = sel + " Number";
+}
+</script>
+</body>
+</html>

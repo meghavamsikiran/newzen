@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+    <style>
+        .stats-row { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .stat-card { flex: 1; min-width: 180px; padding: 1.25rem; border-radius: var(--border-radius-lg); background: var(--surface-color); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; color: var(--text-main); }
+        
+        .bill-doc { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .bill-doc-icon { width: 32px; height: 32px; border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; }
+        .bill-doc-icon.has-file { background: var(--nav-hover, #eef2ff); color: var(--primary-color); }
+        .bill-doc-icon.no-file { background: var(--tr-hover, #f1f5f9); color: #94a3b8; }
+        .bill-doc-link { text-decoration: none; color: var(--primary-color); font-weight: 500; font-size: 0.8125rem; }
+        .bill-doc-link:hover { text-decoration: underline; }
+
+        #modalImage { max-width: 100%; border-radius: var(--border-radius-md); box-shadow: var(--shadow-md); border: 1px solid var(--border-color); }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='bills')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Invoicing Central</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Comprehensive log of all vendor invoices and payments.</p>
+        </div>
+        <a href="/addbill" class="btn-modern btn-primary-modern" style="gap:0.5rem; text-decoration:none;">
+            <i class="fas fa-plus"></i> New Invoice
+        </a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Quick Stats -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Total Invoices</div>
+            <div class="stat-value" th:text="${#lists.size(bills)}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Amount</div>
+            <div class="stat-value" style="color:#059669;">&#8377;<span th:text="${bills != null && !bills.isEmpty() ? #numbers.formatDecimal(#aggregates.sum(bills.![total]), 1, 'COMMA', 0, 'POINT') : '0'}">0</span></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Avg. Rate</div>
+            <div class="stat-value" style="color:var(--primary-color);">&#8377;<span th:text="${bills != null && !#lists.isEmpty(bills) ? #numbers.formatDecimal(#aggregates.sum(bills.![rate]) / #lists.size(bills), 1, 1) : '0'}">0</span></div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search invoices..." oninput="filterTable()">
+        </div>
+        <div style="position:relative;">
+            <button class="col-filter-btn" onclick="toggleColumnDropdown(event)">
+                <i class="fas fa-columns"></i> Columns <i class="fas fa-chevron-down" style="font-size:0.625rem; margin-left:0.25rem;"></i>
+            </button>
+            <div class="col-dropdown" id="colDropdown">
+                <div style="font-weight:600; font-size:0.75rem; color:var(--text-muted); padding:0.25rem 0.5rem; margin-bottom:0.25rem; text-transform:uppercase; letter-spacing:0.05em;">Column Groups</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table" id="billsTable">
+            <thead>
+                <tr>
+                    <th data-col="id">ID</th>
+                    <th data-col="date">Date</th>
+                    <th data-col="name">Seller / Vendor</th>
+                    <th data-col="place">Place</th>
+                    <th data-col="vehicle">Vehicle No.</th>
+                    <th data-col="weight">Net Weight</th>
+                    <th data-col="bags">Quantity</th>
+                    <th data-col="rate">Rate</th>
+                    <th data-col="total">Total Amount</th>
+                    <th data-col="payment">Payment Mode</th>
+                    <th data-col="doc">Document</th>
+                    <th style="text-align:center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="billsBody">
+                <tr th:each="bill : ${bills}" class="data-row">
+                    <td data-col="id" th:text="${bill.id}"></td>
+                    <td data-col="date" th:text="${bill.date}"></td>
+                    <td data-col="name" style="font-weight:600;" th:text="${bill.name}"></td>
+                    <td data-col="place" th:text="${bill.place}"></td>
+                    <td data-col="vehicle" th:text="${bill.vehicleNumber}"></td>
+                    <td data-col="weight" th:text="${bill.finalWeight + ' kg'}"></td>
+                    <td data-col="bags" th:text="${bill.bags}"></td>
+                    <td data-col="rate" th:text="${'&#8377;' + bill.rate}"></td>
+                    <td data-col="total" style="font-weight:700; color:#059669;">&#8377;<span th:text="${#numbers.formatDecimal(bill.total, 1, 'COMMA', 0, 'POINT')}"></span></td>
+                    <td data-col="payment">
+                        <span class="badge" th:classappend="${bill.modeofpayment == 'Cash' ? 'badge-success' : 'badge-info'}" th:text="${bill.modeofpayment}"></span>
+                    </td>
+                    <td data-col="doc">
+                        <div th:if="${bill.photos != null}" class="bill-doc">
+                            <div class="bill-doc-icon has-file" 
+                                 style="cursor: pointer;"
+                                 th:data-bill-id="${bill.id}"
+                                 th:data-bill-photo="${bill.photos}"
+                                 onclick="openPreview(this.dataset.billId, this.dataset.billPhoto)">
+                                <i class="fas fa-file-image"></i>
+                            </div>
+                            <a class="bill-doc-link" href="javascript:void(0)" 
+                               th:data-bill-id="${bill.id}"
+                               th:data-bill-photo="${bill.photos}"
+                               onclick="openPreview(this.dataset.billId, this.dataset.billPhoto)"
+                               th:text="${bill.photos}"></a>
+                        </div>
+                        <div th:unless="${bill.photos != null}" class="bill-doc" style="opacity:0.4;">
+                            <div class="bill-doc-icon no-file"><i class="fas fa-times"></i></div>
+                            <span style="font-size:0.75rem;">None</span>
+                        </div>
+                    </td>
+                    <td style="text-align:center;">
+                        <div class="action-group" style="justify-content:center;">
+                            <a class="action-btn edit" th:href="@{/editbill/{id}(id=${bill.id})}" title="Edit"><i class="fas fa-pen"></i></a>
+                            <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this invoice?\')) { document.getElementById(\'del-bill-' + ${bill.id} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                            <form th:id="'del-bill-' + ${bill.id}" th:action="@{/deletebill/{id}(id=${bill.id})}" method="post" style="display: none;"></form>
+                            <a class="action-btn download" th:if="${bill.photos != null}" th:href="@{/download/{id}(id=${bill.id})}" title="Download"><i class="fas fa-download"></i></a>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-overlay" id="previewModal" onclick="closePreview(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closePreview()"><i class="fas fa-times"></i></button>
+        <div style="margin-bottom:1rem; text-align:center;">
+            <h3 id="modalTitle" style="margin:0; font-size:1rem;">Document Preview</h3>
+        </div>
+        <img id="modalImage" src="" alt="Invoice Image">
+        <div style="margin-top:1.5rem; display:flex; justify-content:center; gap:1rem;">
+            <a id="modalDownload" href="#" class="btn-modern btn-primary-modern" style="text-decoration:none;">
+                <i class="fas fa-download" style="margin-right:0.5rem;"></i> Download
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    var val = document.getElementById('searchInput').value.toLowerCase();
+    document.querySelectorAll('#billsBody tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(val) ? '' : 'none';
+    });
+}
+function initColumnFilter() {
+    var dropdown = document.getElementById('colDropdown');
+    document.querySelectorAll('#billsTable th[data-col]').forEach(th => {
+        var col = th.getAttribute('data-col');
+        var lbl = document.createElement('label');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.checked = true;
+        cb.onchange = function() {
+            document.querySelectorAll('[data-col="'+col+'"]').forEach(el => el.style.display = this.checked ? '' : 'none');
+        };
+        lbl.append(cb, ' ' + th.innerText);
+        dropdown.appendChild(lbl);
+    });
+}
+function toggleColumnDropdown(e) { e.stopPropagation(); document.getElementById('colDropdown').classList.toggle('open'); }
+document.addEventListener('click', function() { document.getElementById('colDropdown').classList.remove('open'); });
+document.getElementById('colDropdown').addEventListener('click', function(e) { e.stopPropagation(); });
+initColumnFilter();
+
+function openPreview(id, name) {
+    document.getElementById('modalTitle').innerText = name;
+    document.getElementById('modalImage').src = '/viewbill/' + id;
+    document.getElementById('modalDownload').href = '/download/' + id;
+    document.getElementById('previewModal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closePreview() {
+    document.getElementById('previewModal').classList.remove('active');
+    document.body.style.overflow = '';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Employee - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='employees')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div class="form-container">
+        <a href="/employees" class="back-link"><i class="fas fa-arrow-left"></i> Back to Directory</a>
+        <div class="form-header">
+            <div class="form-header-icon" style="background:rgba(22, 163, 74, 0.12); color:#22c55e;"><i class="fas fa-user-plus"></i></div>
+            <div><h1>Add New Employee</h1><p>Register a new staff member to the directory.</p></div>
+        </div>
+        <form th:action="@{/empregister}" method="post">
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-user" style="margin-right:0.5rem;"></i>Personal Information</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Full Name <span class="req">*</span></label><input type="text" class="form-input" name="name" placeholder="E.g. John Doe" required></div>
+                    <div class="form-field"><label>Phone Number <span class="req">*</span></label><input type="text" class="form-input" name="phoneno" placeholder="+91 9876543210" required></div>
+                    <div class="form-field full-width"><label>Address <span class="req">*</span></label><input type="text" class="form-input" name="address" placeholder="123 Main St, City" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-briefcase" style="margin-right:0.5rem;"></i>Work Details</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Working Slab <span class="req">*</span></label>
+                        <select class="form-input" name="slab" required>
+                            <option value="" disabled selected>Select Shift</option>
+                            <option value="8">8 Hours Shift</option>
+                            <option value="12">12 Hours Shift</option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Base Salary <span class="req">*</span></label>
+                        <input type="number" class="form-input" name="salary" placeholder="0.00" required>
+                    </div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-id-card" style="margin-right:0.5rem;"></i>Government ID</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>ID Type</label>
+                        <select class="form-input" id="govtidtype" name="govtidtype" onchange="showTextField()">
+                            <option value="">Select (Optional)</option>
+                            <option value="Aadhar">Aadhar</option>
+                            <option value="PAN">PAN Card</option>
+                            <option value="Passport">Passport</option>
+                            <option value="DrivingLicense">Driving License</option>
+                            <option value="VoterCard">Voter Card</option>
+                        </select>
+                    </div>
+                    <div class="form-field" id="govtidField" style="display:none;">
+                        <label id="govtidLabel">ID Number</label>
+                        <input type="text" class="form-input" name="govtidno" placeholder="Enter ID number">
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Save Employee</button>
+        </form>
+    </div>
+</div>
+<script>
+function showTextField() {
+    var sel = document.getElementById("govtidtype").value;
+    document.getElementById("govtidField").style.display = sel === "" ? "none" : "block";
+    if (sel !== "") document.getElementById("govtidLabel").innerText = sel + " Number";
+}
+</script>
+</body>
+</html>

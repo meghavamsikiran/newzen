@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Vendor - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='sellers')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div class="form-container">
+        <a href="/sellers" class="back-link"><i class="fas fa-arrow-left"></i> Back to Vendors</a>
+        <div class="form-header">
+            <div class="form-header-icon" style="background:rgba(22, 163, 74, 0.12); color:#22c55e;"><i class="fas fa-plus"></i></div>
+            <div><h1>Add Vendor</h1><p>Register a new supplier/vendor.</p></div>
+        </div>
+        <form th:action="@{/sellerregister}" method="post">
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-user" style="margin-right:0.5rem;"></i>Vendor Details</div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Name <span class="req">*</span></label><input type="text" class="form-input" name="name" required></div>
+                    <div class="form-field"><label>Phone No <span class="req">*</span></label><input type="text" class="form-input" name="phoneno" required></div>
+                    <div class="form-field full-width"><label>Address <span class="req">*</span></label><input type="text" class="form-input" name="address" required></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <div class="form-section-title"><i class="fas fa-id-card" style="margin-right:0.5rem;"></i>Government ID</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>ID Type</label>
+                        <select class="form-input" id="govtidtype" name="govtidtype" onchange="showTextField()">
+                            <option value="">Select ID Type</option>
+                            <option value="Aadhar">National Identity (Aadhar)</option>
+                            <option value="PAN">PAN Card</option>
+                            <option value="Passport">Passport</option>
+                            <option value="DrivingLicense">Driving License</option>
+                            <option value="VoterCard">Voter Card</option>
+                        </select>
+                    </div>
+                    <div class="form-field" id="govtidField" style="display:none;">
+                        <label id="govtidLabel">ID Number</label>
+                        <input type="text" class="form-input" name="govtidno">
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Submit</button>
+        </form>
+    </div>
+</div>
+<script>
+function showTextField() {
+    var sel = document.getElementById("govtidtype").value;
+    var field = document.getElementById("govtidField");
+    if (sel === "") { field.style.display = "none"; }
+    else { field.style.display = "block"; document.getElementById("govtidLabel").innerText = sel + " Number"; }
+}
+</script>
+</body>
+</html>

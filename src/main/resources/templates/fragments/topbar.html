@@ -1,0 +1,204 @@
+<!-- Shared Top Navigation Bar Fragment -->
+<!-- Include with: th:replace="~{fragments/topbar :: topbar(activeModule='moduleName')}" -->
+<nav th:fragment="topbar(activeModule)" class="top-bar">
+    <div style="display:flex; align-items:center; gap:1.5rem;">
+        <a href="/dashboard" class="top-bar-brand" style="text-decoration:none; display: flex; align-items: center; gap: 0.5rem;">
+            <img src="/images/newzen_logo.png" alt="Newzen Ventures" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <span>Newzen Ventures</span>
+        </a>
+    </div>
+    <div class="top-bar-nav">
+        <a href="/dashboard" th:classappend="${activeModule == 'dashboard'} ? 'active-link' : ''">
+            <i class="fas fa-home" style="margin-right:0.375rem;"></i>Dashboard
+        </a>
+        <a href="/employees" th:classappend="${activeModule == 'employees'} ? 'active-link' : ''">
+            <i class="fas fa-users" style="margin-right:0.375rem;"></i>Employees
+        </a>
+        <a href="/sellers" th:classappend="${activeModule == 'sellers'} ? 'active-link' : ''">
+            <i class="fas fa-store" style="margin-right:0.375rem;"></i>Vendors
+        </a>
+        <a href="/bills" th:classappend="${activeModule == 'bills'} ? 'active-link' : ''">
+            <i class="fas fa-file-invoice" style="margin-right:0.375rem;"></i>Invoices
+        </a>
+        <a href="/markattendance" th:classappend="${activeModule == 'attendance'} ? 'active-link' : ''">
+            <i class="fas fa-clock" style="margin-right:0.375rem;"></i>Attendance
+        </a>
+        <a href="/addexpenditures" th:classappend="${activeModule == 'expenditures'} ? 'active-link' : ''">
+            <i class="fas fa-chart-pie" style="margin-right:0.375rem;"></i>Expenditures
+        </a>
+        <a href="/balance" th:classappend="${activeModule == 'balance'} ? 'active-link' : ''">
+            <i class="fas fa-wallet" style="margin-right:0.375rem;"></i>Balance
+        </a>
+        <!-- Profile Icon -->
+        <a href="javascript:void(0)" onclick="toggleProfileSidebar()" style="display:flex; align-items:center; gap:0.5rem; background:var(--tr-hover); padding:0.5rem 1rem; border-radius:50px;">
+            <div th:if="${session.profileImage == null}" style="width:32px; height:32px; border-radius:50%; background:var(--primary-color, #1e3a5f); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold;">A</div>
+            <img th:if="${session.profileImage != null}" th:src="@{'/uploads/' + ${session.profileImage}}" style="width:32px; height:32px; border-radius:50%; object-fit:cover;">
+            <span style="font-size:0.875rem; font-weight:600;">Admin</span>
+        </a>
+    </div>
+    <!-- Profile Sidebar (Off-canvas) -->
+    <div id="profileSidebar" class="profile-sidebar">
+        <div class="sidebar-header">
+            <div style="display:flex; align-items:center; gap:1rem;">
+                <div th:if="${session.profileImage == null}" style="width:48px; height:48px; border-radius:50%; background:var(--primary-color, #1e3a5f); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:bold;">A</div>
+                <img th:if="${session.profileImage != null}" th:src="@{'/uploads/' + ${session.profileImage}}" style="width:48px; height:48px; border-radius:50%; object-fit:cover;">
+                <div>
+                    <h3 style="margin:0; font-size:1.125rem; color:var(--text-main);">Administrator</h3>
+                    <span id="connectionStatus" style="font-size:0.8125rem; color:var(--accent-color, #22c55e); display:flex; align-items:center; gap:0.25rem; transition: color 0.3s ease;">
+                        <i class="fas fa-circle" style="font-size:0.5rem;"></i> <span id="connectionText">Active</span>
+                    </span>
+                </div>
+            </div>
+            <button onclick="toggleProfileSidebar()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.25rem;"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="sidebar-content">
+            <div class="form-card" style="padding:1.5rem; border:none; border-bottom:1px solid var(--border-color); border-radius:0;">
+                <div style="font-weight:600; margin-bottom:1rem; color:var(--text-main);"><i class="fas fa-cog" style="margin-right:0.5rem;"></i> Profile Settings</div>
+                <form action="/updateSettings" method="post" enctype="multipart/form-data">
+                    <div class="form-field full-width" style="margin-bottom:1rem;">
+                        <label style="font-size:0.875rem;">Profile Picture</label>
+                        <input type="file" class="form-input" name="profileImage" accept="image/*" style="padding:0.5rem;">
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Upload a new profile picture.</div>
+                    </div>
+                    <div class="form-field full-width">
+                        <label style="font-size:0.875rem;">Recovery Email <span class="req">*</span></label>
+                        <input type="email" class="form-input" name="email" th:value="${adminEmail}" placeholder="admin@newzen.com" required>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">Used for password resets.</div>
+                    </div>
+                    <button type="submit" class="btn-submit" style="width:100%; padding:0.75rem; font-size:0.875rem; margin-top:0.5rem;">Save Settings</button>
+                </form>
+            </div>
+        </div>
+        
+        <div style="padding:1.5rem; margin-top:auto;">
+            <a href="/logout" style="display:flex; align-items:center; justify-content:center; gap:0.5rem; width:100%; padding:0.75rem; border-radius:8px; background:rgba(239, 68, 68, 0.1); color:var(--danger-color, #ef4444); text-decoration:none; font-weight:600; transition:all 0.2s;">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleProfileSidebar()"></div>
+
+    <style>
+        .profile-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 100%;
+            max-width: 380px;
+            height: 100vh;
+            background: var(--surface-color, #ffffff);
+            box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border-color);
+        }
+        .profile-sidebar.open {
+            right: 0;
+        }
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .sidebar-header {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+        }
+    </style>
+
+    <script>
+        function toggleProfileSidebar() {
+            document.getElementById('profileSidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        // Dynamic Internet Connection Status
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            const textEl = document.getElementById('connectionText');
+            if (statusEl && textEl) {
+                if (navigator.onLine) {
+                    statusEl.style.color = '#22c55e'; // Green
+                    textEl.textContent = 'Active';
+                } else {
+                    statusEl.style.color = '#ef4444'; // Red
+                    textEl.textContent = 'Offline';
+                }
+            }
+        }
+
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        
+        // Run initial check once DOM is ready
+        document.addEventListener('DOMContentLoaded', updateConnectionStatus);
+    </script>
+</nav>
+
+<!-- Floating Theme Toggle (bottom-right corner) -->
+<!-- Use th:block so BOTH the button AND the script are included -->
+<th:block th:fragment="themeToggle">
+<div class="theme-fab" id="themeToggleFab" title="Toggle Dark/Light Mode">
+    <i class="fa-solid fa-moon" id="globalThemeIcon"></i>
+</div>
+<script>
+    (function() {
+        var rootEl = document.documentElement;
+        var saved = localStorage.getItem('theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        function apply(dark) {
+            if (dark) {
+                rootEl.setAttribute('data-theme', 'dark');
+            } else {
+                rootEl.removeAttribute('data-theme');
+            }
+            var icon = document.getElementById('globalThemeIcon');
+            if (icon) {
+                icon.className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            }
+        }
+        apply(saved === 'dark' || (!saved && prefersDark));
+        var fab = document.getElementById('themeToggleFab');
+        if (fab) {
+            fab.addEventListener('click', function() {
+                var isDark = rootEl.getAttribute('data-theme') === 'dark';
+                localStorage.setItem('theme', isDark ? 'light' : 'dark');
+                apply(!isDark);
+            });
+        }
+
+        // Global Alert Auto-Dismiss
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    alert.style.transition = 'opacity 0.5s ease, margin-top 0.5s ease, padding 0.5s ease, height 0.5s ease';
+                    alert.style.opacity = '0';
+                    alert.style.overflow = 'hidden';
+                    setTimeout(function() { alert.style.display = 'none'; alert.remove(); }, 500);
+                });
+            }, 3000); // 3 seconds before fading out
+        });
+    })();
+</script>
+</th:block>

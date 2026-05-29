@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payroll Balance - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='balance')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Payroll Balance</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">
+                Showing balance for <strong th:text="${#dates.monthNameShort(#dates.create(currentYear, currentMonth, 1))}"></strong>, <span th:text="${currentYear}"></span>
+            </p>
+        </div>
+        <a th:href="@{/download-balance-report(month=${currentMonth}, year=${currentYear})}" class="btn-modern btn-primary-modern" style="gap:0.5rem; text-decoration:none;">
+            <i class="fas fa-download"></i> Download CSV
+        </a>
+    </div>
+
+    <!-- Filter -->
+    <div style="display:flex; align-items:flex-end; gap:1rem; margin-bottom:1.5rem; padding:1.25rem; background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--border-radius-lg);">
+        <form id="balanceForm" th:action="@{/balance}" method="get" style="display:flex; align-items:flex-end; gap:1rem;">
+            <div class="form-field">
+                <label>Year</label>
+                <input type="number" class="form-input" id="year" name="year" min="2000" max="2100" th:value="${currentYear}" style="width:100px;" required>
+            </div>
+            <div class="form-field">
+                <label>Month</label>
+                <select class="form-input" id="month" name="month" required style="min-width:120px;">
+                    <option value="">Select</option>
+                    <option th:each="i : ${#numbers.sequence(1, 12)}" th:value="${i}" th:selected="${i == currentMonth}" th:text="${#dates.monthNameShort(#dates.create(currentYear, i, 1))}"></option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead><tr><th>Emp ID</th><th>Name</th><th>Hours Worked</th><th>Advance Amount</th><th>Balance</th></tr></thead>
+            <tbody>
+                <tr th:each="employee : ${employees}">
+                    <td style="font-weight:600;" th:text="${employee.id}"></td>
+                    <td style="font-weight:600;" th:text="${employee.name}"></td>
+                    <td th:text="${#numbers.formatDecimal(totalHoursMap[employee.id] != null ? totalHoursMap[employee.id] : 0, 1, 2)}"></td>
+                    <td style="color:#d97706; font-weight:600;">&#8377;<span th:text="${#numbers.formatDecimal(totalAdvanceMap[employee.id] != null ? totalAdvanceMap[employee.id] : 0, 1, 2)}"></span></td>
+                    <td style="font-weight:700; color:#059669;">&#8377;<span th:text="${#numbers.formatDecimal((employee.getSlab() > 0 ? (employee.getSalary()/(daysInMonth * employee.getSlab())) : 0)*(totalHoursMap[employee.id] != null ? totalHoursMap[employee.id] : 0) - (totalAdvanceMap[employee.id] != null ? totalAdvanceMap[employee.id] : 0), 1, 2)}"></span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+document.getElementById('year').addEventListener('change', function() { document.getElementById('balanceForm').submit(); });
+document.getElementById('month').addEventListener('change', function() { document.getElementById('balanceForm').submit(); });
+</script>
+</body>
+</html>

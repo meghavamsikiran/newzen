@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees - Newzen Ventures</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/shell.css">
+</head>
+<body>
+<div th:replace="~{fragments/topbar :: topbar(activeModule='employees')}"></div>
+<div th:replace="~{fragments/topbar :: themeToggle}"></div>
+<div class="page-body">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; font-weight:700;">Employee Directory</h1>
+            <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.875rem;">Manage staff members, roles, and compensation.</p>
+        </div>
+        <a href="/addemp" class="btn-modern btn-primary-modern" style="gap:0.5rem; text-decoration:none;">
+            <i class="fas fa-plus"></i> Add Employee
+        </a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="toolbar">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search employees..." oninput="filterTable()">
+        </div>
+        <div style="position:relative;">
+            <button class="col-filter-btn" onclick="toggleColumnDropdown(event)">
+                <i class="fas fa-columns"></i> Columns <i class="fas fa-chevron-down" style="font-size:0.625rem; margin-left:0.25rem;"></i>
+            </button>
+            <div class="col-dropdown" id="colDropdown">
+                <div style="font-weight:600; font-size:0.75rem; color:var(--text-muted); padding:0.25rem 0.5rem; margin-bottom:0.25rem; text-transform:uppercase; letter-spacing:0.05em;">Show/Hide</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table" id="empTable">
+            <thead>
+                <tr>
+                    <th data-col="id">ID</th>
+                    <th data-col="name">Full Name</th>
+                    <th data-col="phone">Phone Number</th>
+                    <th data-col="address">Address</th>
+                    <th data-col="slab">Shift (Slab)</th>
+                    <th data-col="salary">Salary</th>
+                    <th data-col="govtid">Govt ID</th>
+                    <th data-col="idno">ID Number</th>
+                    <th style="text-align:center;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="empBody">
+                <tr th:each="emp : ${employees}" class="data-row">
+                    <td data-col="id" th:text="${emp.id}"></td>
+                    <td data-col="name" style="font-weight:600;" th:text="${emp.name}"></td>
+                    <td data-col="phone" th:text="${emp.phoneno}"></td>
+                    <td data-col="address" th:text="${emp.address}"></td>
+                    <td data-col="slab"><span class="badge badge-info" th:text="${emp.slab + ' Hrs'}"></span></td>
+                    <td data-col="salary" style="font-weight:600; color:#059669;">&#8377;<span th:text="${emp.salary}"></span></td>
+                    <td data-col="govtid" th:text="${emp.govtidtype}"></td>
+                    <td data-col="idno" th:text="${emp.govtidno}"></td>
+                    <td style="text-align:center;">
+                        <div class="action-group" style="justify-content:center;">
+                            <a class="action-btn edit" th:href="@{/editemployee/{id}(id=${emp.id})}" title="Edit"><i class="fas fa-pen"></i></a>
+                            <a href="#" th:onclick="'event.preventDefault(); if(confirm(\'Delete this employee record?\')) { document.getElementById(\'del-form-' + ${emp.id} + '\').submit(); }'" class="action-btn delete" title="Delete"><i class="fas fa-trash"></i></a>
+                            <form th:id="'del-form-' + ${emp.id}" th:action="@{/deleteemployee/{id}(id=${emp.id})}" method="post" style="display: none;"></form>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    var val = document.getElementById('searchInput').value.toLowerCase();
+    document.querySelectorAll('#empBody tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(val) ? '' : 'none';
+    });
+}
+function initColumnFilter() {
+    var dropdown = document.getElementById('colDropdown');
+    document.querySelectorAll('#empTable th[data-col]').forEach(th => {
+        var col = th.getAttribute('data-col');
+        var lbl = document.createElement('label');
+        var cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.checked = true;
+        cb.onchange = function() {
+            document.querySelectorAll('[data-col="'+col+'"]').forEach(el => el.style.display = this.checked ? '' : 'none');
+        };
+        lbl.append(cb, ' ' + th.innerText);
+        dropdown.appendChild(lbl);
+    });
+}
+function toggleColumnDropdown(e) { e.stopPropagation(); document.getElementById('colDropdown').classList.toggle('open'); }
+document.addEventListener('click', function() { document.getElementById('colDropdown').classList.remove('open'); });
+document.getElementById('colDropdown').addEventListener('click', function(e) { e.stopPropagation(); });
+initColumnFilter();
+</script>
+</body>
+</html>
